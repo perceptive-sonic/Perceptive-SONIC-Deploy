@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README_zh.md)
 
-Download the released Student ONNX and its external weights into this directory. Run these commands from `deploy/`. [Hugging Face model repository](https://huggingface.co/kkZhuang/Perceptive-SONIC)
+Download the released Student ONNX and its external weights into this directory. Run these commands from `deploy/`. [Hugging Face model repository](https://huggingface.co/perceptive-sonic/Perceptive-SONIC-Models)
 
 ```bash
 python -m pip install -U huggingface_hub
@@ -10,9 +10,9 @@ python -m pip install -U huggingface_hub
   set -e
   model_dir=$(mktemp -d)
   trap 'rm -rf -- "$model_dir"' EXIT
-  hf download kkZhuang/Perceptive-SONIC \
+  hf download perceptive-sonic/Perceptive-SONIC-Models \
     deploy/policy/depth_student.onnx deploy/policy/depth_student.onnx.data \
-    --revision 04aa79876c37288bb4fbf3faa6669241e64998ca --local-dir "$model_dir"
+    --revision main --local-dir "$model_dir"
   checksum_file="$PWD/policy/SHA256SUMS"
   (cd "$model_dir/deploy/policy" && sha256sum -c "$checksum_file")
   cp "$model_dir/deploy/policy/depth_student.onnx" "$model_dir/deploy/policy/depth_student.onnx.data" policy/
