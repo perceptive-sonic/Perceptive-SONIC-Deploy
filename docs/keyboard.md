@@ -2,7 +2,7 @@
 
 [English](keyboard.md) | [简体中文](keyboard_zh.md) · [Deployment setup](../README.md)
 
-Run the onboard commands below inside `deploy/`. Download the released model and external weights into `policy/` before launching. [Download instructions](../policy/README.md) The default model is `policy/depth_student.onnx`. Use `--policy-file` to select another model.
+Run the onboard commands below from the deployment repository root. Download the released model and external weights into `policy/` before launching. The default model is `policy/depth_student.onnx`. Use `--policy-file` to select another model. [Download instructions](../policy/README.md)
 
 Run the controller in an interactive terminal: keyboard commands use standard input. The commands below pass the Depth Student policy ONNX from the deployment directory explicitly; replace that path to run a newly exported Student policy.
 
@@ -10,7 +10,7 @@ Run the controller in an interactive terminal: keyboard commands use standard in
 
 ```bash
 # Select and play a converted G1 motion with the keyboard.
-./run.sh real "$PWD/reference/generated" \
+./run.sh real "$PWD/reference/examples" \
   --policy-file "$PWD/policy/depth_student.onnx" \
   --input-type keyboard
 ```
@@ -25,27 +25,27 @@ Run the controller in an interactive terminal: keyboard commands use standard in
 | `I` | Reinitialize heading from the IMU |
 | `O` | Stop control and exit |
 
-The motion directory must contain CSV references prepared as described in the [deployment guide](../README.md#prepare-a-reference-motion).
+For a custom motion, see the [conversion instructions](../README.md#play-a-custom-motion).
 
 ## Planner mode
 
-The planner is an optional **second ONNX model**. Prepare it using the [planner instructions](../README.md#optional-planner-model), then launch:
+Download the separate planner ONNX before launching. [Planner download](gamepad.md#download-the-planner-model)
 
 ```bash
 # The Depth Student policy controls the joints; the planner supplies motion commands.
-./run.sh real "$PWD/reference/generated" \
+./run.sh real "$PWD/reference/examples" \
   --policy-file "$PWD/policy/depth_student.onnx" \
   --input-type keyboard \
   --planner-file "$PWD/planner/target_vel/V2/planner_sonic.onnx"
 ```
 
-Press `]` to start control and `Enter` to enter or leave planner mode. The terminal prints `Planner enabled` when it is active. Planner commands have momentum: holding a direction increases motion, and releasing it decelerates. `R`, `` ` ``, or `~` clears planner momentum immediately; `O` exits the process.
+Press `]` to start control and `Enter` to enter or leave planner mode. The terminal prints `Planner enabled` when it is active. Movement keys apply the current speed immediately. Motion decays after you release the key. `R`, `` ` ``, or `~` clears planner momentum immediately; `O` exits the process.
 
 | Key | Planner action |
 |---|---|
 | `W` / `S` | Forward / backward |
 | `A` / `D` | Steer while moving |
-| `Q` / `E` | Turn in place |
+| `Q` / `E` | Adjust the target heading by 30° per press |
 | `,` / `.` | Translate left / right |
 | `9` / `0` | Decrease / increase speed |
 | `-` / `=` | Decrease / increase height in squat modes |

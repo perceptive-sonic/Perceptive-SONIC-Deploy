@@ -32,7 +32,7 @@ deploy/
     depth_student.onnx
     depth_student.onnx.data
   config/observation.yaml
-  reference/generated/       # 转换后的 CSV 动作子目录
+  reference/examples/        # 随仓库提供的 CSV 参考动作
 ```
 
 在部署仓库根目录执行下载和校验命令。[策略文件说明](policy/README_zh.md)
@@ -58,11 +58,41 @@ cmake --build build -j
 
 项目要求 TensorRT 10.0 或更高版本。若使用自定义安装路径，可在配置时加上 `-DTensorRT_ROOT=/path/to/TensorRT`。如果旧 CMake 缓存仍指向其他 JetPack 环境，请使用干净的构建目录。`run.sh` 从 `build/perceptive_sonic_deploy` 启动程序。
 
-## 准备参考动作
+## 实际部署
 
-机载程序读取 50 Hz 的 CSV 动作文件。复制 `deploy/` 到机器人前，可以把已转换好的动作子目录放进 `reference/generated/`，也可以在启动时指定其他路径。每段动作单独占一个子目录，包含 `joint_pos.csv`、`body_quat.csv`、`metadata.txt` 等文件。
+使用 `real` 启动时，脚本会自动选择唯一一张 IP 为 `192.168.123.x` 的机器人通信网卡；也可以直接传入网卡名。脚本会加载 Depth Student policy 的 ONNX 文件，打开深度相机，并读取 [`config/observation.yaml`](config/observation.yaml)。相机开始稳定输出深度图后，程序才允许启控。
 
-如果只有源动作文件，可以使用 [GEAR-SONIC](https://github.com/NVlabs/GR00T-WholeBodyControl) 提供的导出脚本。这一步可以在其他机器完成，机器人播放参考动作时只需要生成的 CSV，无需源数据或导出环境。下面的输入可以是本地准备的 G1 样例动作，也可以是你自己的动作：
+首次实机运行前，请将 G1 固定在防跌倒支架上，并清空周围空间。程序启动后会在按下 **Start** 前初始化关节姿态。
+
+以下命令从部署仓库根目录执行。按指南准备好模型和设备后，即可启动 Planner 或 VR 遥操作。
+
+### Planner 模式
+
+[宇树无线手柄](docs/gamepad_zh.md#planner-模式) · [键盘](docs/keyboard_zh.md#planner-模式)
+
+### VR 遥操作
+
+[PICO / VR 操作说明](docs/vr_zh.md)
+
+### 播放参考动作
+
+#### 启动播放
+
+仓库自带 Perceptive SONIC 采集的 PICO 参考动作，已导出为 50 Hz CSV，可直接播放。该样例采用 CC BY-NC 4.0，允许署名后的非商业使用和再分发。[样例许可](reference/examples/pico_vr_example/LICENSE)
+
+用键盘启动播放。其他策略的加载方式见[策略文件说明](policy/README_zh.md)。
+
+```bash
+# 用键盘播放参考动作。
+./run.sh real "$PWD/reference/examples" \
+  --input-type keyboard
+```
+
+[键盘播放操作](docs/keyboard_zh.md#参考动作播放) · [手柄播放操作](docs/gamepad_zh.md#参考动作播放)
+
+#### 播放自定义动作
+
+在 GEAR-SONIC Python 环境中，将自己的 G1 动作库 PKL 转成 50 Hz CSV。转换后，把播放命令中的 `reference/examples` 换成输出目录 `reference/generated`。如果在另一台机器上转换，把生成的 CSV 目录复制到机载计算机。[GEAR-SONIC](https://github.com/NVlabs/GR00T-WholeBodyControl)
 
 ```bash
 # 把一段 G1 动作转成机载 CSV。
@@ -73,57 +103,6 @@ python "$GEAR_SONIC_ROOT/gear_sonic/data_process/export_motion_to_deploy.py" \
   --asset-root "$GEAR_SONIC_ROOT/gear_sonic/data/assets/robot_description/mjcf/" \
   --target-fps 50
 ```
-
-## 运行
-
-使用 `real` 启动时，脚本会自动选择 IP 为 `192.168.123.x` 的机器人通信网卡；也可以直接传入网卡名。脚本会加载 Depth Student policy 的 ONNX 文件，打开深度相机，并读取 [`config/observation.yaml`](config/observation.yaml)。相机开始稳定输出深度图后，程序才允许启控。
-
-首次实机运行前，请将 G1 固定在防跌倒支架上，并清空周围空间。程序启动后会在按下 **Start** 前初始化关节姿态。
-
-下面的默认命令直接读取下载后的模型对。新训练的 Student policy 需要先在训练环境中导出并核验，再通过 `--policy-file` 指定 ONNX，data 文件仍需保留在模型旁边：
-
-```bash
-# 用键盘播放参考动作。
-./run.sh real "$PWD/reference/generated" \
-  --input-type keyboard
-```
-
-```bash
-# 使用其他位置经过核验的 Student 导出模型。
-./run.sh real "$PWD/reference/generated" \
-  --policy-file /path/to/student-run/depth_student.onnx \
-  --input-type keyboard
-```
-
-如需接收外部动作或遥操作流，可使用 `--input-type zmq`。`run.sh` 会把其余参数直接传给机载程序。在本目录运行时，日志写入 `logs/`，不会进入 Git。
-
-## 可选 Planner 模型
-
-键盘、遥控器和 PICO 都能切到 Planner 模式，但需要另行下载 NVIDIA 的 [GEAR-SONIC Planner 模型](https://huggingface.co/nvidia/GEAR-SONIC/blob/main/planner_sonic.onnx)。Planner 负责生成运动指令；关节动作仍由 `policy/depth_student.onnx` 输出。只播放参考动作或使用 VR 姿态跟踪时，可以跳过这一步。
-
-```bash
-# 下载 Planner 模型，文件不会进入 Git。
-pip install huggingface_hub
-hf download nvidia/GEAR-SONIC planner_sonic.onnx --local-dir planner/target_vel/V2
-```
-
-编译完成并备齐 Student 模型及权重、Planner 模型和至少一段转换后的参考动作后，可以用以下已验证的命令启用宇树无线遥控器的 Planner 模式。
-
-```bash
-./run.sh real "$PWD/reference/generated" \
-  --input-type gamepad_manager \
-  --planner-file "$PWD/planner/target_vel/V2/planner_sonic.onnx"
-```
-
-等终端显示 `[DepthCamera] READY` 和 `Init Done`，保持摇杆回中，再按 **Start** 启用 Planner。**A** 清除运动指令，**Select** 停止程序。 [手柄操作说明](docs/gamepad_zh.md)
-
-## 模式操作
-
-- [键盘：参考动作与可选 Planner 模式](docs/keyboard_zh.md)
-- [宇树无线遥控器：参考动作与可选 Planner 模式](docs/gamepad_zh.md)
-- [PICO/VR：全身及上身遥操作](docs/vr_zh.md)
-
-Planner 的按键分别写在键盘和遥控器文档里。每份操作说明都有对应的英文版。
 
 ## 许可证
 

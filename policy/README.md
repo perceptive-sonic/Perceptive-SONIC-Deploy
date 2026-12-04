@@ -2,7 +2,7 @@
 
 [English](README.md) | [简体中文](README_zh.md)
 
-Download the released Student ONNX and its external weights into this directory. Run these commands from `deploy/`. [Hugging Face model repository](https://huggingface.co/perceptive-sonic/Perceptive-SONIC-Models)
+Download the released Student ONNX and its external weights into this directory. Run these commands from the deployment repository root. [Hugging Face model repository](https://huggingface.co/perceptive-sonic/Perceptive-SONIC-Models)
 
 ```bash
 python -m pip install -U huggingface_hub
@@ -23,4 +23,4 @@ python -m pip install -U huggingface_hub
 
 To use a newly trained Student, export and verify it first, then select its ONNX path with `--policy-file`, keeping its data file beside it.
 
-Add converted CSV reference motions and install platform dependencies on the target machine, then build the copied deployment directory without the training repository. See the [deployment guide](../README.md) for preparation, build, and launch commands.
+Install the platform dependencies on the target machine, then build the copied deployment directory without the training repository. See the [deployment guide](../README.md) for preparation, build, and launch commands.

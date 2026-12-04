@@ -2,7 +2,7 @@
 
 [English](keyboard.md) | [简体中文](keyboard_zh.md) · [部署安装](../README_zh.md)
 
-下方机载命令在 `deploy/` 目录内执行。启动前请将发布模型及外部权重下载到 `policy/`。[下载说明](../policy/README_zh.md)默认读取 `policy/depth_student.onnx`，也可通过 `--policy-file` 指定其他模型。
+下方机载命令在部署仓库根目录执行。启动前请将发布模型及外部权重下载到 `policy/`。默认读取 `policy/depth_student.onnx`，也可通过 `--policy-file` 指定其他模型。[下载说明](../policy/README_zh.md)
 
 键盘操作需要交互式终端，后台启动或没有终端输入时无法读取按键。下方命令显式指定部署目录内的 Depth Student policy ONNX；使用其他模型时可替换该路径。
 
@@ -10,7 +10,7 @@
 
 ```bash
 # 用键盘选择并播放转换后的 G1 参考动作。
-./run.sh real "$PWD/reference/generated" \
+./run.sh real "$PWD/reference/examples" \
   --policy-file "$PWD/policy/depth_student.onnx" \
   --input-type keyboard
 ```
@@ -25,27 +25,27 @@
 | `I` | 用 IMU 重新初始化航向 |
 | `O` | 停止控制并退出 |
 
-动作目录中需要有 CSV 文件；生成方法见[部署说明](../README_zh.md#准备参考动作)。
+自定义动作见[转换说明](../README_zh.md#播放自定义动作)。
 
 ## Planner 模式
 
-Planner 使用另一份 ONNX 模型。先按[部署说明](../README_zh.md#可选-planner-模型)下载，再用下面的命令启动：
+启动前请下载独立的 Planner ONNX。[Planner 模型](gamepad_zh.md#下载-planner-模型)
 
 ```bash
 # Depth Student policy 控制关节，Planner 生成运动指令。
-./run.sh real "$PWD/reference/generated" \
+./run.sh real "$PWD/reference/examples" \
   --policy-file "$PWD/policy/depth_student.onnx" \
   --input-type keyboard \
   --planner-file "$PWD/planner/target_vel/V2/planner_sonic.onnx"
 ```
 
-先按 `]` 启动控制，再按 `Enter` 进入 Planner；终端会显示 `Planner enabled`。再按一次 `Enter` 即可返回参考动作模式。移动按键带有动量：按住会持续加速，松开后逐渐减速。需要马上停下运动时按 `R`、`` ` `` 或 `~`；按 `O` 退出程序。
+先按 `]` 启动控制，再按 `Enter` 进入 Planner；终端会显示 `Planner enabled`。再按一次 `Enter` 即可返回参考动作模式。按下移动键会将运动指令设为当前速度，松开后逐渐减速。需要马上停下运动时按 `R`、`` ` `` 或 `~`；按 `O` 退出程序。
 
 | 按键 | Planner 作用 |
 |---|---|
 | `W` / `S` | 前进 / 后退 |
 | `A` / `D` | 行进时转向 |
-| `Q` / `E` | 原地转向 |
+| `Q` / `E` | 调整目标航向，每次 30° |
 | `,` / `.` | 左 / 右平移 |
 | `9` / `0` | 降低 / 提高速度 |
 | `-` / `=` | 蹲姿模式下降低 / 提高高度 |
